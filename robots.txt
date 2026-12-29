@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lasendadeltiempo.github.io/sitemap.xml
