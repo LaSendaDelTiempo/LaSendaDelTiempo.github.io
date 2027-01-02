@@ -119,7 +119,7 @@ function vis(){
   const cand=[];
   marcas.forEach(x=>{
     const {m,p}=x, sel=p===actual;
-    const ver=sel||q||tipo==='M'||z>=11||(aqui&&z>=10)||!lineas.some(l=>l.t===tipo);
+    const ver=sel||q||z>=11||(aqui&&z>=10)||!lineas.some(l=>l.t===tipo);
     m.unbindTooltip();
     if(!ver){capa.removeLayer(m);return;}
     if(!capa.hasLayer(m))m.addTo(capa);
