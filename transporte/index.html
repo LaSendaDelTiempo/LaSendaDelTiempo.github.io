@@ -57,11 +57,11 @@ footer{font-size:11px;color:#555;padding:5px 10px;background:#fff}footer a{color
 <button class="cta" id="cerca1">📍 Buscar la parada más cercana</button>
 <button class="cta" id="entrar">Ver el mapa →</button>
 <p class="planos">Planos oficiales: <a target="_blank" rel="noopener" href="https://www.renfe.com/es/es/cercanias/cercanias-madrid/mapas">Cercanías Madrid</a> · <a target="_blank" rel="noopener" href="https://www.metromadrid.es/en/travel-in-the-metro/metro-de-madrid-maps">Metro de Madrid</a></p>
-<p class="nota">Powered by <a href="https://www.transportes.gob.es/">MITRAMS</a>. Fuente: MITRAMS (Punto de Acceso Nacional), datos explotados; operadores: Renfe y CRTM. Actualizados en origen: Cercanías 28/12/2026 · Metro de Madrid 30/05/2025 (puede estar desfasado). <a href="https://nap.transportes.gob.es/licencia-datos">Licencia y condiciones de reutilización</a>. Web independiente, sin patrocinio del Ministerio. Confirma líneas y horarios con el operador.</p>
+<p class="nota">Powered by <a href="https://www.transportes.gob.es/">MITRAMS</a>. Fuente: MITRAMS (Punto de Acceso Nacional), datos explotados; operadores: Renfe, CRTM y EMT Fuenlabrada. Actualizados en origen: Cercanías 28/12/2026 · Metro de Madrid 30/05/2025 (puede estar desfasado). <a href="https://nap.transportes.gob.es/licencia-datos">Licencia y condiciones de reutilización</a>. Web independiente, sin patrocinio del Ministerio. Confirma líneas y horarios con el operador.</p>
 </div></div>
 <div id="app">
 <div id="header"><a class="inicio" id="volver" href="#" title="Inicio de TransporteESP">🚆 TransporteESP</a><a class="inicio" href="https://lasendadeltiempo.github.io/" title="Inicio">🏠 Inicio</a><input id="q" placeholder="Buscar parada…" aria-label="Buscar parada"><span id="n"></span></div>
-<div id="main"><div id="sidebar"><div class="filtros"><button class="chip on" data-t="C">Cercanías</button><button class="chip" data-t="M">Metro</button><button class="chip" id="yo">📍 Cerca de mí</button><a class="chip" id="plano" target="_blank" rel="noopener" href="https://www.renfe.com/es/es/cercanias/cercanias-madrid/mapas">🗺️ Plano</a></div><div id="lin"></div><div id="list"></div><div id="det"></div></div><div id="mapa"></div></div>
+<div id="main"><div id="sidebar"><div class="filtros"><button class="chip on" data-t="C">Cercanías</button><button class="chip" data-t="M">Metro</button><button class="chip" data-t="B">🚌 Bus</button><button class="chip" id="yo">📍 Cerca de mí</button><a class="chip" id="plano" target="_blank" rel="noopener" href="https://www.renfe.com/es/es/cercanias/cercanias-madrid/mapas">🗺️ Plano</a></div><div id="lin"></div><div id="list"></div><div id="det"></div></div><div id="mapa"></div></div>
 <footer>Powered by <a href="https://www.transportes.gob.es/">MITRAMS</a> · datos explotados · <a href="https://nap.transportes.gob.es/licencia-datos">licencia</a></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -193,7 +193,7 @@ $('entrar').onclick=entrar; $('cerca1').onclick=localizar; $('yo').onclick=local
 $('volver').onclick=e=>{e.preventDefault();$('landing').classList.remove('hide');};
 $('q').oninput=()=>{cerrar();pintar(true);};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
-  tipo=b.dataset.t; $('plano').href=tipo==='M'?'https://www.metromadrid.es/en/travel-in-the-metro/metro-de-madrid-maps':'https://www.renfe.com/es/es/cercanias/cercanias-madrid/mapas'; elegida=null; document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b)); cerrar(); pintar(true);});
+  tipo=b.dataset.t; $('plano').href=tipo==='M'?'https://www.metromadrid.es/en/travel-in-the-metro/metro-de-madrid-maps':'https://www.renfe.com/es/es/cercanias/cercanias-madrid/mapas'; elegida=null; document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b)); cerrar(); pintar(tipo!=='B'); verBus();});
 [['C','lineas.json'],['M','lineas_metro.json']].forEach(([t,url])=>fetch(url).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{
   lineas.push(...j.map(([n,c,tr,punt])=>{
     const l={t,n,c,pts:tr.flat()};
@@ -203,7 +203,30 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
   }));
   verLineas(); vis(); botones();
 }).catch(()=>{}));
-map.on('moveend',()=>{vis();botones();});
+const capaBus=L.layerGroup().addTo(map); let bus=null, pideBus=null;
+function verBus(){
+  capaBus.clearLayers();
+  if(tipo!=='B') return;
+  const aviso=t=>{$('n').textContent='Autobuses';$('list').innerHTML='<div class="item"><small>'+t+'</small></div>';};
+  if(!bus){
+    aviso('Cargando paradas de bus…');
+    pideBus=pideBus||fetch('bus/paradas.json').then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{bus=j;verBus();}).catch(()=>{pideBus=null;aviso('No se han podido cargar. Vuelve a pulsar Bus.');});
+    return;
+  }
+  if(map.getZoom()<15){aviso('Acerca el mapa para ver las paradas de bus.');return;}
+  const b=map.getBounds().pad(.1), ver=bus.p.filter(p=>b.contains([p[0],p[1]]));
+  ver.forEach(p=>L.circleMarker([p[0],p[1]],{radius:6,weight:1.5,color:'#fff',fillColor:'#0a7d3c',fillOpacity:1}).on('click',()=>abrirBus(p)).addTo(capaBus));
+  aviso(ver.length+' paradas en esta zona. Toca una para ver sus líneas.');
+}
+function abrirBus([la,lo,n,ls]){
+  actual=null;
+  $('det').innerHTML='<div class="cab"><b>'+esc(n)+'</b><button id="cerrar" aria-label="Cerrar">✕</button></div>'+
+    '<div class="enl"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+la+','+lo+'">Cómo llegar</a></div>'+
+    ls.map(i=>bus.l[i]).sort((a,c)=>a[0].localeCompare(c[0],'es',{numeric:true})).map(([c,d,f])=>'<div class="enl"><span class="l" style="background:#'+esc(f)+';color:'+letra('#'+f)+'">'+esc(c)+'</span> → '+esc(d)+'</div>').join('')+
+    '<p class="pie">En autobús todavía no hay horarios.</p>';
+  $('sidebar').classList.add('ver'); $('det').scrollTop=0; $('cerrar').onclick=cerrar; map.invalidateSize();
+}
+map.on('moveend',()=>{vis();botones();verBus();});
 setInterval(trenes,20000);
 pintar(false);
 </script></body></html>
