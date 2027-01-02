@@ -33,7 +33,7 @@ nav a{color:var(--d);text-decoration:none}.marca,h1{font-family:'Playfair Displa
 footer{font-size:11px;color:#555;padding:5px 10px;background:#fff}footer a{color:var(--c)}
 @media(max-width:700px){#main{flex-direction:column-reverse}#sidebar{width:100%;height:38%}#n,#header .marca{display:none}}
 .inicio{color:#fff;text-decoration:none;white-space:nowrap;background:rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font-size:14px}
-@media(max-width:700px){.inicio b{display:none}}
+@media(max-width:700px){#header{gap:6px;padding:0 8px}.inicio{font-size:13px;padding:6px 8px}}
 </style></head><body>
 <div id="landing">
 <nav><span class="marca">🚆 Transporte<span>ESP</span></span><a href="https://lasendadeltiempo.github.io/">🏠 Inicio</a></nav>
@@ -48,7 +48,7 @@ footer{font-size:11px;color:#555;padding:5px 10px;background:#fff}footer a{color
 <p class="nota">Powered by <a href="https://www.transportes.gob.es/">MITRAMS</a>. Fuente: MITRAMS (Punto de Acceso Nacional), datos explotados; operadores: Renfe y CRTM. Actualizados en origen: Cercanías 28/12/2026 · Metro de Madrid 30/05/2025 (puede estar desfasado). <a href="https://nap.transportes.gob.es/licencia-datos">Licencia y condiciones de reutilización</a>. Web independiente, sin patrocinio del Ministerio. Confirma líneas y horarios con el operador.</p>
 </div></div>
 <div id="app">
-<div id="header"><a class="inicio" href="https://lasendadeltiempo.github.io/" aria-label="Inicio" title="Inicio">🏠<b> Inicio</b></a><span class="marca" id="volver">🚆 Transporte<span>ESP</span></span><input id="q" placeholder="Buscar parada…" aria-label="Buscar parada"><span id="n"></span></div>
+<div id="header"><a class="inicio" id="volver" href="#" title="Inicio de Transportes">🚆 Inicio</a><a class="inicio" href="https://lasendadeltiempo.github.io/" title="Portada principal">🏠 Portada</a><span class="marca">🚆 Transporte<span>ESP</span></span><input id="q" placeholder="Buscar parada…" aria-label="Buscar parada"><span id="n"></span></div>
 <div id="main"><div id="sidebar"><div class="filtros"><button class="chip on" data-t="">Todo</button><button class="chip" data-t="C">Cercanías</button><button class="chip" data-t="M">Metro</button><button class="chip" id="yo">📍 Cerca de mí</button></div><div id="list"></div></div><div id="mapa"></div></div>
 <footer>Powered by <a href="https://www.transportes.gob.es/">MITRAMS</a> · datos explotados · <a href="https://nap.transportes.gob.es/licencia-datos">licencia</a></footer>
 </div>
@@ -99,7 +99,7 @@ function localizar(){
   },()=>alert('No se ha podido obtener tu ubicación.'));
 }
 $('entrar').onclick=entrar; $('cerca1').onclick=localizar; $('yo').onclick=localizar;
-$('volver').onclick=()=>$('landing').classList.remove('hide');
+$('volver').onclick=e=>{e.preventDefault();$('landing').classList.remove('hide');};
 $('q').oninput=()=>pintar(true);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
   tipo=b.dataset.t; document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b)); pintar(true);});
